@@ -18,3 +18,7 @@ docker compose up --build
 ```
 
 The service is available at [http://localhost:3000](http://localhost:3000).
+
+## Compact and private use
+
+Use **Open window** to launch a compact chat popup. **Mask messages** hides message text until a message is clicked; pressing `Esc` enables masking immediately.

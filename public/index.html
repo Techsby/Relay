@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay Messenger</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header>
+        <div><p class="eyebrow">REAL-TIME CHAT</p><h1>Relay</h1></div>
+        <div class="presence"><span id="dot"></span><span id="online">Connecting…</span></div>
+      </header>
+      <section class="identity">
+        <label for="name">Your display name</label>
+        <input id="name" maxlength="32" value="Guest" autocomplete="nickname" />
+      </section>
+      <section id="messages" class="messages" aria-live="polite"></section>
+      <form id="composer" class="composer">
+        <input id="text" maxlength="1000" placeholder="Write a message…" autocomplete="off" required />
+        <button type="submit">Send <span>↗</span></button>
+      </form>
+      <p id="status" class="status">Opening a secure connection…</p>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

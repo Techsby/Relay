@@ -12,7 +12,9 @@
         <div><p class="eyebrow">REAL-TIME CHAT</p><h1>Relay</h1></div>
         <div class="header-actions">
           <button id="theme-toggle" class="quiet-button" type="button" aria-pressed="false">Dark mode</button>
+          <button id="sound-toggle" class="quiet-button" type="button" aria-pressed="true">Sound on</button>
           <button id="privacy-toggle" class="quiet-button" type="button" aria-pressed="false">Mask messages</button>
+          <button id="alert-bell" class="alert-bell" type="button" hidden aria-label="Show new private messages">🔔 <span id="alert-count">0</span></button>
           <button id="popout" class="quiet-button" type="button">Open window</button>
           <div class="presence"><span id="dot"></span><span id="online">Connecting…</span></div>
         </div>
@@ -23,7 +25,7 @@
       </section>
       <section id="messages" class="messages" aria-live="polite"></section>
       <form id="composer" class="composer">
-        <input id="text" maxlength="1000" placeholder="Write a message…" autocomplete="off" required />
+        <input id="text" maxlength="1000" placeholder="Write a message or paste a GIF link…" autocomplete="off" required />
         <button type="submit">Send <span>↗</span></button>
       </form>
       <p id="status" class="status">Opening a connection…</p>

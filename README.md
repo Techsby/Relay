@@ -50,3 +50,5 @@ To stop the service later, run `podman compose down` or `docker compose down`, m
 Use **Open window** to launch a compact chat popup. **Mask messages** hides message text until a message is clicked; pressing `Esc` enables masking immediately.
 
 Each browser remembers its display name and identity. Multiple Relay tabs for the same browser count as one person online.
+
+Paste a direct HTTPS link ending in `.gif` to embed it in the chat. Relay plays a short message chime after the browser has received an initial click; use **Sound on/off** to control it. While messages are masked, new incoming messages trigger an emphasized chime and a bell badge that reveals the chat when clicked.

@@ -29,8 +29,8 @@ function broadcastPresence() {
   broadcast({ type: 'presence', count: activeUserCount() });
 }
 
-function addMessage(author, text) {
-  const message = { id: nextId++, author, text, sentAt: new Date().toISOString() };
+function addMessage(author, text, userId) {
+  const message = { id: nextId++, author, text, userId, sentAt: new Date().toISOString() };
   messages.push(message);
   if (messages.length > 100) messages.shift();
   broadcast({ type: 'message', message });
@@ -67,7 +67,7 @@ wss.on('connection', (socket) => {
       if (data.type === 'message') {
         const author = clients.get(socket)?.author || 'Guest';
         const text = String(data.text || '').trim().slice(0, 1000);
-        if (text) addMessage(author, text);
+        if (text) addMessage(author, text, clients.get(socket)?.id);
       }
     } catch { socket.send(JSON.stringify({ type: 'error', message: 'Invalid message payload.' })); }
   });

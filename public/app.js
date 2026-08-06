@@ -8,11 +8,17 @@ const dot = document.querySelector('#dot');
 const privacyToggle = document.querySelector('#privacy-toggle');
 const popout = document.querySelector('#popout');
 const themeToggle = document.querySelector('#theme-toggle');
+const soundToggle = document.querySelector('#sound-toggle');
+const alertBell = document.querySelector('#alert-bell');
+const alertCount = document.querySelector('#alert-count');
 let socket;
 let reconnectTimer;
+let audioContext;
+let privateAlertCount = 0;
 
 const profileKey = 'relay.profile';
 const themeKey = 'relay.theme';
+const soundKey = 'relay.sound';
 let existingProfile;
 try { existingProfile = JSON.parse(localStorage.getItem(profileKey) || 'null'); } catch { existingProfile = null; }
 function createUserId() {
@@ -36,6 +42,58 @@ function setTheme(theme) {
   localStorage.setItem(themeKey, isDark ? 'dark' : 'light');
 }
 
+function soundEnabled() {
+  return localStorage.getItem(soundKey) !== 'off';
+}
+
+function setSound(enabled) {
+  localStorage.setItem(soundKey, enabled ? 'on' : 'off');
+  soundToggle.setAttribute('aria-pressed', String(enabled));
+  soundToggle.textContent = enabled ? 'Sound on' : 'Sound off';
+}
+
+function unlockSound() {
+  if (!audioContext && globalThis.AudioContext) audioContext = new AudioContext();
+  audioContext?.resume();
+}
+
+function playMessageSound(important = false) {
+  if (!soundEnabled() || !audioContext) return;
+  const now = audioContext.currentTime;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = 'sine';
+  oscillator.frequency.setValueAtTime(important ? 880 : 660, now);
+  if (important) oscillator.frequency.setValueAtTime(1175, now + 0.12);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.08, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + (important ? 0.32 : 0.16));
+  oscillator.connect(gain).connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now + (important ? 0.34 : 0.18));
+}
+
+function clearPrivateAlert() {
+  privateAlertCount = 0;
+  alertCount.textContent = '0';
+  alertBell.hidden = true;
+  document.title = 'Relay';
+}
+
+function raisePrivateAlert() {
+  privateAlertCount += 1;
+  alertCount.textContent = String(privateAlertCount);
+  alertBell.hidden = false;
+  document.title = `(${privateAlertCount}) Relay`;
+}
+
+function getGifUrl(text) {
+  try {
+    const url = new URL(text);
+    return url.protocol.startsWith('http') && /\.gif$/i.test(url.pathname) ? url.href : null;
+  } catch { return null; }
+}
+
 function setPrivacy(enabled) {
   document.body.classList.toggle('privacy-on', enabled);
   privacyToggle.setAttribute('aria-pressed', String(enabled));
@@ -46,18 +104,31 @@ function setPrivacy(enabled) {
 function render(message) {
   if (document.querySelector(`[data-id="${message.id}"]`)) return;
   const node = document.createElement('article');
-  node.className = `message ${message.author === name.value.trim() ? 'mine' : ''}`;
+  const mine = message.userId ? message.userId === profile.id : message.author === name.value.trim();
+  node.className = `message ${mine ? 'mine' : ''}`;
   node.dataset.id = message.id;
   const time = new Date(message.sentAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   node.innerHTML = `<div class="message-meta"><strong></strong><time></time></div><p></p>`;
   node.querySelector('strong').textContent = message.author;
   node.querySelector('time').textContent = time;
-  node.querySelector('p').textContent = message.text;
+  const body = node.querySelector('p');
+  const gifUrl = getGifUrl(message.text);
+  if (gifUrl) {
+    body.textContent = 'Shared a GIF';
+    const gif = document.createElement('img');
+    gif.className = 'gif';
+    gif.src = gifUrl;
+    gif.alt = `${message.author} shared a GIF`;
+    gif.loading = 'lazy';
+    gif.referrerPolicy = 'no-referrer';
+    node.append(gif);
+  } else body.textContent = message.text;
   node.addEventListener('click', () => {
     if (document.body.classList.contains('privacy-on')) node.classList.toggle('revealed');
   });
   messages.append(node);
   messages.scrollTop = messages.scrollHeight;
+  return mine;
 }
 function connect() {
   socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
@@ -66,7 +137,14 @@ function connect() {
     let event;
     try { event = JSON.parse(data); } catch { return; }
     if (event.type === 'history') event.messages.forEach(render);
-    if (event.type === 'message') render(event.message);
+    if (event.type === 'message') {
+      const mine = render(event.message);
+      if (!mine) {
+        const privateMode = document.body.classList.contains('privacy-on');
+        if (privateMode) raisePrivateAlert();
+        playMessageSound(privateMode);
+      }
+    }
     if (event.type === 'presence') online.textContent = `${event.count} online`;
     if (event.type === 'error') status.textContent = event.message;
   };
@@ -77,12 +155,16 @@ name.addEventListener('change', () => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'identify', id: profile.id, author: profile.name }));
 });
 form.addEventListener('submit', (event) => { event.preventDefault(); const body = text.value.trim(); if (!body || socket?.readyState !== WebSocket.OPEN) return; socket.send(JSON.stringify({ type: 'message', text: body })); text.value = ''; text.focus(); });
-privacyToggle.addEventListener('click', () => setPrivacy(!document.body.classList.contains('privacy-on')));
+privacyToggle.addEventListener('click', () => { setPrivacy(!document.body.classList.contains('privacy-on')); if (!document.body.classList.contains('privacy-on')) clearPrivateAlert(); });
 popout.addEventListener('click', () => window.open('/?window=1', 'relay-window', 'popup,width=440,height=640'));
 themeToggle.addEventListener('click', () => setTheme(document.body.classList.contains('dark-theme') ? 'light' : 'dark'));
+soundToggle.addEventListener('click', () => { unlockSound(); setSound(!soundEnabled()); });
+alertBell.addEventListener('click', () => { setPrivacy(false); clearPrivateAlert(); });
+document.addEventListener('pointerdown', unlockSound, { once: true });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') setPrivacy(true);
 });
 if (new URLSearchParams(location.search).has('window')) document.body.classList.add('window-mode');
 setTheme(localStorage.getItem(themeKey) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+setSound(soundEnabled());
 connect();

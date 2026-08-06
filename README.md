@@ -51,4 +51,4 @@ Use **Open window** to launch a compact chat popup. **Mask messages** hides mess
 
 Each browser remembers its display name and identity. Multiple Relay tabs for the same browser count as one person online.
 
-Paste a direct HTTPS link ending in `.gif` to embed it in the chat. Relay plays a short message chime after the browser has received an initial click; use **Sound on/off** to control it. While messages are masked, new incoming messages trigger an emphasized chime and a bell badge that reveals the chat when clicked.
+Paste a direct HTTPS link ending in `.gif` to embed it in the chat. Relay plays a short message chime after the browser has received an initial click; use **Sound on/off** to control it and **Test sound** to confirm your browser permits audio. While messages are masked, new incoming messages trigger an emphasized chime, header bell count, and a prominent **Private alert** banner that reveals the chat when clicked.

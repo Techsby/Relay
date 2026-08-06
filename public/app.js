@@ -9,8 +9,11 @@ const privacyToggle = document.querySelector('#privacy-toggle');
 const popout = document.querySelector('#popout');
 const themeToggle = document.querySelector('#theme-toggle');
 const soundToggle = document.querySelector('#sound-toggle');
+const testSound = document.querySelector('#test-sound');
 const alertBell = document.querySelector('#alert-bell');
 const alertCount = document.querySelector('#alert-count');
+const privateAlert = document.querySelector('#private-alert');
+const privateAlertText = document.querySelector('#private-alert-text');
 let socket;
 let reconnectTimer;
 let audioContext;
@@ -52,13 +55,13 @@ function setSound(enabled) {
   soundToggle.textContent = enabled ? 'Sound on' : 'Sound off';
 }
 
-function unlockSound() {
+async function unlockSound() {
   if (!audioContext && globalThis.AudioContext) audioContext = new AudioContext();
-  audioContext?.resume();
+  await audioContext?.resume();
 }
 
 function playMessageSound(important = false) {
-  if (!soundEnabled() || !audioContext) return;
+  if (!soundEnabled() || !audioContext || audioContext.state !== 'running') return;
   const now = audioContext.currentTime;
   const oscillator = audioContext.createOscillator();
   const gain = audioContext.createGain();
@@ -77,6 +80,7 @@ function clearPrivateAlert() {
   privateAlertCount = 0;
   alertCount.textContent = '0';
   alertBell.hidden = true;
+  privateAlert.hidden = true;
   document.title = 'Relay';
 }
 
@@ -84,6 +88,9 @@ function raisePrivateAlert() {
   privateAlertCount += 1;
   alertCount.textContent = String(privateAlertCount);
   alertBell.hidden = false;
+  alertBell.setAttribute('aria-label', `Show ${privateAlertCount} new private message${privateAlertCount === 1 ? '' : 's'}`);
+  privateAlertText.textContent = `${privateAlertCount} new masked message${privateAlertCount === 1 ? '' : 's'} — click to reveal`;
+  privateAlert.hidden = false;
   document.title = `(${privateAlertCount}) Relay`;
 }
 
@@ -160,7 +167,9 @@ popout.addEventListener('click', () => window.open('/?window=1', 'relay-window',
 themeToggle.addEventListener('click', () => setTheme(document.body.classList.contains('dark-theme') ? 'light' : 'dark'));
 soundToggle.addEventListener('click', () => { unlockSound(); setSound(!soundEnabled()); });
 alertBell.addEventListener('click', () => { setPrivacy(false); clearPrivateAlert(); });
-document.addEventListener('pointerdown', unlockSound, { once: true });
+privateAlert.addEventListener('click', () => { setPrivacy(false); clearPrivateAlert(); });
+testSound.addEventListener('click', async () => { await unlockSound(); playMessageSound(true); });
+document.addEventListener('pointerdown', () => { void unlockSound(); }, { once: true });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') setPrivacy(true);
 });

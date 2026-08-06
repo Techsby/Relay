@@ -7,7 +7,30 @@ const online = document.querySelector('#online');
 const dot = document.querySelector('#dot');
 const privacyToggle = document.querySelector('#privacy-toggle');
 const popout = document.querySelector('#popout');
+const themeToggle = document.querySelector('#theme-toggle');
 let socket;
+let reconnectTimer;
+
+const profileKey = 'relay.profile';
+const themeKey = 'relay.theme';
+let existingProfile;
+try { existingProfile = JSON.parse(localStorage.getItem(profileKey) || 'null'); } catch { existingProfile = null; }
+const profile = existingProfile || { id: crypto.randomUUID(), name: 'Guest' };
+name.value = profile.name;
+
+function saveProfile() {
+  profile.name = name.value.trim().slice(0, 32) || 'Guest';
+  name.value = profile.name;
+  localStorage.setItem(profileKey, JSON.stringify(profile));
+}
+
+function setTheme(theme) {
+  const isDark = theme === 'dark';
+  document.body.classList.toggle('dark-theme', isDark);
+  themeToggle.setAttribute('aria-pressed', String(isDark));
+  themeToggle.textContent = isDark ? 'Light mode' : 'Dark mode';
+  localStorage.setItem(themeKey, isDark ? 'dark' : 'light');
+}
 
 function setPrivacy(enabled) {
   document.body.classList.toggle('privacy-on', enabled);
@@ -34,21 +57,28 @@ function render(message) {
 }
 function connect() {
   socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-  socket.onopen = () => { status.textContent = 'Connected — messages arrive instantly.'; dot.classList.add('active'); socket.send(JSON.stringify({ type: 'identify', author: name.value.trim() || 'Guest' })); };
+  socket.onopen = () => { status.textContent = 'Connected — messages arrive instantly.'; dot.classList.add('active'); socket.send(JSON.stringify({ type: 'identify', id: profile.id, author: profile.name })); };
   socket.onmessage = ({ data }) => {
-    const event = JSON.parse(data);
+    let event;
+    try { event = JSON.parse(data); } catch { return; }
     if (event.type === 'history') event.messages.forEach(render);
     if (event.type === 'message') render(event.message);
     if (event.type === 'presence') online.textContent = `${event.count} online`;
+    if (event.type === 'error') status.textContent = event.message;
   };
-  socket.onclose = () => { status.textContent = 'Reconnecting…'; dot.classList.remove('active'); online.textContent = 'Offline'; setTimeout(connect, 1500); };
+  socket.onclose = () => { status.textContent = 'Reconnecting…'; dot.classList.remove('active'); online.textContent = 'Offline'; clearTimeout(reconnectTimer); reconnectTimer = setTimeout(connect, 1500); };
 }
-name.addEventListener('change', () => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify({ type: 'identify', author: name.value.trim() || 'Guest' })));
+name.addEventListener('change', () => {
+  saveProfile();
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'identify', id: profile.id, author: profile.name }));
+});
 form.addEventListener('submit', (event) => { event.preventDefault(); const body = text.value.trim(); if (!body || socket?.readyState !== WebSocket.OPEN) return; socket.send(JSON.stringify({ type: 'message', text: body })); text.value = ''; text.focus(); });
 privacyToggle.addEventListener('click', () => setPrivacy(!document.body.classList.contains('privacy-on')));
 popout.addEventListener('click', () => window.open('/?window=1', 'relay-window', 'popup,width=440,height=640'));
+themeToggle.addEventListener('click', () => setTheme(document.body.classList.contains('dark-theme') ? 'light' : 'dark'));
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') setPrivacy(true);
 });
 if (new URLSearchParams(location.search).has('window')) document.body.classList.add('window-mode');
+setTheme(localStorage.getItem(themeKey) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 connect();

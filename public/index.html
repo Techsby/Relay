@@ -11,6 +11,7 @@
       <header>
         <div><p class="eyebrow">REAL-TIME CHAT</p><h1>Relay</h1></div>
         <div class="header-actions">
+          <button id="theme-toggle" class="quiet-button" type="button" aria-pressed="false">Dark mode</button>
           <button id="privacy-toggle" class="quiet-button" type="button" aria-pressed="false">Mask messages</button>
           <button id="popout" class="quiet-button" type="button">Open window</button>
           <div class="presence"><span id="dot"></span><span id="online">Connecting…</span></div>
@@ -18,7 +19,7 @@
       </header>
       <section class="identity">
         <label for="name">Your display name</label>
-        <input id="name" maxlength="32" value="Guest" autocomplete="nickname" />
+        <input id="name" maxlength="32" autocomplete="nickname" />
       </section>
       <section id="messages" class="messages" aria-live="polite"></section>
       <form id="composer" class="composer">

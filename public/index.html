@@ -24,11 +24,11 @@
         <label for="name">Your display name</label>
         <input id="name" maxlength="32" autocomplete="nickname" />
       </section>
-      <button id="private-alert" class="private-alert" type="button" hidden role="alert">
+      <section id="private-alert" class="private-alert" hidden role="alert">
         <span class="private-alert-icon">🔔</span>
         <span><strong>Private alert</strong><span id="private-alert-text">New masked message</span></span>
-        <span class="private-alert-action">Show</span>
-      </button>
+        <button id="show-private-messages" class="private-alert-action" type="button">Show messages</button>
+      </section>
       <section id="messages" class="messages" aria-live="polite"></section>
       <form id="composer" class="composer">
         <input id="text" maxlength="1000" placeholder="Write a message or paste a GIF link…" autocomplete="off" required />

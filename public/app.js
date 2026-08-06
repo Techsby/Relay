@@ -14,6 +14,7 @@ const alertBell = document.querySelector('#alert-bell');
 const alertCount = document.querySelector('#alert-count');
 const privateAlert = document.querySelector('#private-alert');
 const privateAlertText = document.querySelector('#private-alert-text');
+const showPrivateMessages = document.querySelector('#show-private-messages');
 let socket;
 let reconnectTimer;
 let audioContext;
@@ -167,7 +168,7 @@ popout.addEventListener('click', () => window.open('/?window=1', 'relay-window',
 themeToggle.addEventListener('click', () => setTheme(document.body.classList.contains('dark-theme') ? 'light' : 'dark'));
 soundToggle.addEventListener('click', () => { unlockSound(); setSound(!soundEnabled()); });
 alertBell.addEventListener('click', () => { setPrivacy(false); clearPrivateAlert(); });
-privateAlert.addEventListener('click', () => { setPrivacy(false); clearPrivateAlert(); });
+showPrivateMessages.addEventListener('click', () => { setPrivacy(false); clearPrivateAlert(); });
 testSound.addEventListener('click', async () => { await unlockSound(); playMessageSound(true); });
 document.addEventListener('pointerdown', () => { void unlockSound(); }, { once: true });
 document.addEventListener('keydown', (event) => {

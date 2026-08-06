@@ -15,7 +15,11 @@ const profileKey = 'relay.profile';
 const themeKey = 'relay.theme';
 let existingProfile;
 try { existingProfile = JSON.parse(localStorage.getItem(profileKey) || 'null'); } catch { existingProfile = null; }
-const profile = existingProfile || { id: crypto.randomUUID(), name: 'Guest' };
+function createUserId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `relay-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+const profile = existingProfile || { id: createUserId(), name: 'Guest' };
 name.value = profile.name;
 
 function saveProfile() {
